@@ -1179,7 +1179,7 @@ describe('UseKeyModal', () => {
     function codexConfigToml(wrapper: VueWrapper): string {
       const content = wrapper.findAll('pre code')
         .map((code) => code.text())
-        .find((code) => code.includes('disable_response_storage = true'))
+        .find((code) => /^model_provider = "/m.test(code))
       expect(content).toBeDefined()
       return content as string
     }
@@ -1195,9 +1195,9 @@ describe('UseKeyModal', () => {
 model = "gpt-6.1-sol"
 review_model = "gpt-6.1-sol"
 web_search = "live"
-disable_response_storage = true
-network_access = "enabled"
-windows_wsl_setup_acknowledged = true
+
+[sandbox_workspace_write]
+network_access = true
 
 [model_providers.OpenAI]
 name = "OpenAI"
@@ -1487,5 +1487,56 @@ goals = true`
       expect(wrapper.find('[data-testid="use-key-config-invalid-notice"]').exists()).toBe(false)
       expect(wrapper.find('pre code').text()).toContain('ANTHROPIC_BASE_URL')
     })
+  })
+
+  // Codex reads network_access as a boolean under [sandbox_workspace_write].
+  it('generates only config keys supported by current Codex clients', async () => {
+    const wrapper = mount(UseKeyModal, {
+      props: {
+        show: true,
+        apiKey: 'sk-test',
+        baseUrl: 'https://example.com/v1',
+        platform: 'openai'
+      },
+      global: {
+        stubs: {
+          BaseDialog: { template: '<div><slot /><slot name="footer" /></div>' },
+          Icon: { template: '<span />' }
+        }
+      }
+    })
+
+    for (const transport of ['keys.useKeyModal.cliTabs.codexCli', 'keys.useKeyModal.cliTabs.codexCliWs']) {
+      const transportTab = wrapper.findAll('button').find(
+        (button) => button.text().trim() === transport
+      )
+      expect(transportTab).toBeDefined()
+      await transportTab!.trigger('click')
+      await nextTick()
+
+      const configToml = wrapper.findAll('pre code')
+        .map((code) => code.text())
+        .find((content) => content.includes('model_provider = "OpenAI"'))!
+      expect(configToml).not.toContain('disable_response_storage')
+      expect(configToml).not.toContain('windows_wsl_setup_acknowledged')
+      expect(configToml).not.toMatch(/^network_access = "enabled"$/m)
+      expect(configToml).toContain('[sandbox_workspace_write]\nnetwork_access = true')
+    }
+
+    await wrapper.setProps({ platform: 'deepseek' })
+    await nextTick()
+    const codexTab = wrapper.findAll('button').find(
+      (button) => button.text().includes('keys.useKeyModal.cliTabs.codexCli')
+    )
+    expect(codexTab).toBeDefined()
+    await codexTab!.trigger('click')
+    await nextTick()
+
+    const routedConfig = wrapper.findAll('pre code')
+      .map((code) => code.text())
+      .find((content) => content.includes('[model_providers.sub2api]'))!
+    expect(routedConfig).not.toContain('disable_response_storage')
+    expect(routedConfig).not.toContain('windows_wsl_setup_acknowledged')
+    expect(routedConfig).not.toMatch(/^network_access = "enabled"$/m)
   })
 })
