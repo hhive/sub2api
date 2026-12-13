@@ -40,6 +40,28 @@ func adaptiveProtocolTestContext(path string, body []byte) *gin.Context {
 	return c
 }
 
+func TestDeepSeekRawChatForwardPreservesConfiguredSystemPrompt(t *testing.T) {
+	upstream := &httpUpstreamRecorder{err: errors.New("stop after capture")}
+	svc := &OpenAIGatewayService{
+		cfg:          rawChatCompletionsTestConfig(),
+		httpUpstream: upstream,
+		settingService: &SettingService{settingRepo: &gatewayTTLSettingRepo{data: map[string]string{
+			SettingKeyDeepSeekSystemPrompt: "gateway",
+		}}},
+	}
+	account := adaptiveProtocolTestAccount(PlatformDeepseek, nil)
+	account.Credentials["api_protocol"] = APIProtocolChatCompletions
+	account.Credentials["base_url"] = "http://chat.example"
+	body := []byte(`{"model":"deepseek-chat","messages":[{"role":"system","content":"client"},{"role":"user","content":"hi"}]}`)
+	c := adaptiveProtocolTestContext("/v1/chat/completions", body)
+
+	_, err := svc.ForwardAsChatCompletions(c.Request.Context(), c, account, body, "", "")
+
+	require.Error(t, err)
+	require.NotNil(t, upstream.lastReq)
+	require.Equal(t, "client\n\ngateway", gjson.GetBytes(upstream.lastBody, "messages.0.content").String())
+}
+
 func TestDeepSeekResponsesForwardPreservesConfiguredInstructions(t *testing.T) {
 	gatewayForwardingCache.Store(&cachedGatewayForwardingSettings{})
 	t.Cleanup(func() { gatewayForwardingCache.Store(&cachedGatewayForwardingSettings{}) })
