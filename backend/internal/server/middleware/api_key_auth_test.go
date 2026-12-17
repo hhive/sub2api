@@ -1365,6 +1365,64 @@ func TestAPIKeyAuthBillingInfoSkipsBillingAndSideEffects(t *testing.T) {
 	require.Zero(t, touchCalls)
 }
 
+func TestAPIKeyAuthReadAndCleanupBillingExemptions(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	user := &service.User{ID: 7, Role: service.RoleUser, Status: service.StatusActive}
+	group := &service.Group{ID: 42, Platform: service.PlatformOpenAI, Status: service.StatusActive, Hydrated: true}
+	apiKey := &service.APIKey{
+		ID: 100, UserID: user.ID, Key: "exhausted-key", Status: service.StatusAPIKeyQuotaExhausted,
+		User: user, GroupID: &group.ID, Group: group,
+	}
+	repo := &stubApiKeyRepo{getByKey: func(_ context.Context, key string) (*service.APIKey, error) {
+		if key != apiKey.Key {
+			return nil, service.ErrAPIKeyNotFound
+		}
+		clone := *apiKey
+		return &clone, nil
+	}}
+	cfg := &config.Config{RunMode: config.RunModeStandard}
+	svc := service.NewAPIKeyService(repo, nil, nil, nil, nil, nil, cfg)
+	router := gin.New()
+	router.Use(gin.HandlerFunc(NewAPIKeyAuthMiddleware(svc, nil, cfg)))
+	router.NoRoute(func(c *gin.Context) { c.Status(http.StatusNoContent) })
+
+	for _, tc := range []struct {
+		name          string
+		method        string
+		path          string
+		credential    string
+		delegatedUser int64
+		wantStatus    int
+		wantCode      string
+	}{
+		{"announcement list", http.MethodGet, "/api/v1/announcements", apiKey.Key, 0, http.StatusNoContent, ""},
+		{"announcement detail", http.MethodGet, "/api/v1/announcements/1", apiKey.Key, 0, http.StatusNoContent, ""},
+		{"staged file cleanup", http.MethodDelete, "/v1/files/file-test", apiKey.Key, 0, http.StatusNoContent, ""},
+		{"staged file cleanup alias", http.MethodDelete, "/files/file-test", apiKey.Key, 0, http.StatusNoContent, ""},
+		{"upload requires quota", http.MethodPost, "/v1/files", apiKey.Key, 0, http.StatusTooManyRequests, "insufficient_quota"},
+		{"missing credential", http.MethodDelete, "/v1/files/file-test", "", 0, http.StatusUnauthorized, ""},
+		{"unknown credential", http.MethodGet, "/api/v1/announcements", "other-key", 0, http.StatusUnauthorized, "INVALID_API_KEY"},
+		{"delegated owner", http.MethodGet, "/api/v1/announcements", apiKey.Key, user.ID, http.StatusNoContent, ""},
+		{"delegated user mismatch", http.MethodGet, "/api/v1/announcements", apiKey.Key, user.ID + 1, http.StatusForbidden, "INTEGRATION_KEY_UNAVAILABLE"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			for range 2 {
+				req := httptest.NewRequest(tc.method, tc.path, nil)
+				req.Header.Set("x-api-key", tc.credential)
+				if tc.delegatedUser != 0 {
+					req = req.WithContext(WithAppIntegrationKey(req.Context(), tc.delegatedUser, apiKey.ID))
+				}
+				w := httptest.NewRecorder()
+				router.ServeHTTP(w, req)
+				require.Equal(t, tc.wantStatus, w.Code, w.Body.String())
+				if tc.wantCode != "" {
+					require.Contains(t, w.Body.String(), tc.wantCode)
+				}
+			}
+		})
+	}
+}
+
 func TestAPIKeyAuthBillingInfoSkipsLastUsedInSimpleMode(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
