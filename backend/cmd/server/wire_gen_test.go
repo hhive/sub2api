@@ -70,7 +70,6 @@ func TestProvideCleanup_WithMinimalDependencies_NoPanic(t *testing.T) {
 		schedulerSnapshotSvc,
 		tokenRefreshSvc,
 		accountExpirySvc,
-		(*service.BalanceExpiryService)(nil),          // balanceExpiry
 		(*service.CNProviderBalanceCheckService)(nil), // cnProviderBalanceCheck
 		codexVersionSyncSvc,
 		claudeCodeVersionSyncSvc,
@@ -80,12 +79,12 @@ func TestProvideCleanup_WithMinimalDependencies_NoPanic(t *testing.T) {
 		idempotencyCleanupSvc,
 		service.NewGeminiCachedContentService(nil, nil, cfg),
 		&service.BatchImageCleanupService{},
-		(*service.BatchImageWorkerRuntime)(nil), // batchImageWorker
+		(*service.BatchImageWorkerRuntime)(nil),       // batchImageWorker
+		(*service.ImagePlaygroundTaskWorkerPool)(nil), // imagePlaygroundTaskWorkerPool
 		pricingSvc,
 		emailQueueSvc,
 		billingCacheSvc,
 		&service.UsageRecordWorkerPool{},
-		(*service.ImagePlaygroundTaskWorkerPool)(nil), // imagePlaygroundTaskWorkerPool
 		nil, // usageBillingLanes
 		service.ProvideBalanceNotifyService(nil, nil, nil, nil),
 		service.NewDigestSessionStore(),
@@ -113,5 +112,6 @@ func TestProvideCleanup_WithMinimalDependencies_NoPanic(t *testing.T) {
 
 	require.NotPanics(t, func() {
 		cleanup()
+		cleanup() // idempotent across drain + final cleanup
 	})
 }
