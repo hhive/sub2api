@@ -11,7 +11,7 @@ const EXCLUDED_VENDORS = ['hunyuan', 'wenxin', 'spark', 'yi']
 
 describe('orbit model list', () => {
   it('ships a default roster without the excluded vendors', () => {
-    expect(DEFAULT_ORBIT_MODELS).toHaveLength(20)
+    expect(DEFAULT_ORBIT_MODELS).toHaveLength(21)
 
     const vendors = new Set(DEFAULT_ORBIT_MODELS.map((model) => model.vendor))
     for (const excluded of EXCLUDED_VENDORS) {
@@ -30,6 +30,19 @@ describe('orbit model list', () => {
     expect(normalizeOrbitModels([{ vendor: 'not-a-vendor', label: 'Nope' }])).toEqual(
       DEFAULT_ORBIT_MODELS
     )
+  })
+
+  it('shows current model versions when no custom roster is configured', () => {
+    expect(normalizeOrbitModels([])).toEqual(expect.arrayContaining([
+      { vendor: 'openai', label: 'GPT-6.3 Astra' },
+      { vendor: 'openai', label: 'GPT-6.2 Sol' },
+      { vendor: 'claude', label: 'Claude Opus 5.6' },
+      { vendor: 'claude', label: 'Claude Sonnet 5.6' },
+      { vendor: 'claude', label: 'Claude Fable 5.2' },
+      { vendor: 'gemini', label: 'Gemini 3.8 Flash' },
+      { vendor: 'deepseek', label: 'DS V4.1 Flash 1214' },
+      { vendor: 'doubao', label: 'Seedance 2.5' }
+    ]))
   })
 
   it('keeps configured entries, trims labels and drops unusable ones', () => {

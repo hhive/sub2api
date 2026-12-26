@@ -14,15 +14,16 @@ export const EXCLUDED_ORBIT_VENDORS = ['hunyuan', 'wenxin', 'spark', 'yi']
 
 /** 后台未配置时展示的默认名单 */
 export const DEFAULT_ORBIT_MODELS: OrbitModelSpec[] = [
-  { vendor: 'openai', label: 'GPT-6 Astra' },
-  { vendor: 'openai', label: 'GPT-6 Sol' },
-  { vendor: 'claude', label: 'Claude Opus 5.5' },
-  { vendor: 'claude', label: 'CL Fable 5.1' },
+  { vendor: 'openai', label: 'GPT-6.3 Astra' },
+  { vendor: 'openai', label: 'GPT-6.2 Sol' },
+  { vendor: 'claude', label: 'Claude Opus 5.6' },
+  { vendor: 'claude', label: 'Claude Sonnet 5.6' },
+  { vendor: 'claude', label: 'Claude Fable 5.2' },
   { vendor: 'gemini', label: 'Gemini 4 Argon' },
-  { vendor: 'gemini', label: 'GM-3.6 Flash' },
+  { vendor: 'gemini', label: 'Gemini 3.8 Flash' },
   { vendor: 'xai', label: 'Grok 4.7' },
   { vendor: 'xai', label: 'Grok-4 Heavy' },
-  { vendor: 'deepseek', label: 'DeepSeek V4.1 Flash' },
+  { vendor: 'deepseek', label: 'DS V4.1 Flash 1214' },
   { vendor: 'deepseek', label: 'DeepSeek V4 Pro' },
   { vendor: 'qwen', label: 'Qwen3.5-Max' },
   { vendor: 'qwen', label: 'Qwen3.8-Flash' },
@@ -30,7 +31,7 @@ export const DEFAULT_ORBIT_MODELS: OrbitModelSpec[] = [
   { vendor: 'zhipu', label: 'GLM-5.3 Flash' },
   { vendor: 'moonshot', label: 'Kimi K3.1 Pro' },
   { vendor: 'doubao', label: 'Doubao 2.0' },
-  { vendor: 'doubao', label: 'Seedance 2.0' },
+  { vendor: 'doubao', label: 'Seedance 2.5' },
   { vendor: 'minimax', label: 'MiniMax M3.1 Flash' },
   { vendor: 'mistral', label: 'Mistral L' },
   { vendor: 'meta', label: 'Llama 5' }
