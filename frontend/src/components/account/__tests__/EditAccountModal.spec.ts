@@ -472,16 +472,19 @@ describe('EditAccountModal', () => {
     wrapper.unmount()
   })
 
-  it('sends priority when the operator edits it', async () => {
-    const account = buildAccount()
+  it.each([
+    { input: '37', expected: 37 },
+    { input: '', expected: 1 },
+  ])('sends priority $expected when the operator changes the input to "$input"', async ({ input, expected }) => {
+    const account = { ...buildAccount(), priority: 10 }
     updateAccountMock.mockReset().mockResolvedValue(account)
     checkMixedChannelRiskMock.mockReset().mockResolvedValue({ has_risk: false })
     const wrapper = mountModal(account)
 
-    await wrapper.get('[data-tour="account-form-priority"]').setValue('37')
+    await wrapper.get('[data-tour="account-form-priority"]').setValue(input)
     await wrapper.get('form#edit-account-form').trigger('submit.prevent')
 
-    expect(updateAccountMock.mock.calls[0]?.[1]?.priority).toBe(37)
+    expect(updateAccountMock.mock.calls[0]?.[1]?.priority).toBe(expected)
     wrapper.unmount()
   })
 
