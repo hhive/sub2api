@@ -358,6 +358,7 @@ export interface PublicSettings {
    * 关闭后用户端隐藏等级入口与页面，不再发放新的等级权益。
    */
   user_tier_enabled?: boolean
+  user_checkin_enabled?: boolean
   lobehub_enabled: boolean
   lobehub_menu_label: string
   lobehub_launch_path: string

@@ -21,6 +21,7 @@
         </template>
       </div>
 
+      <CheckinEntry v-if="isAuthenticated" class="ml-auto" />
       <!-- 右:登录 / 回到后台 -->
       <RouterLink
         v-if="isAuthenticated"
@@ -46,6 +47,7 @@ import { useI18n } from 'vue-i18n'
 import { sanitizeUrl } from '@/utils/url'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
+import CheckinEntry from '@/components/checkin/CheckinEntry.vue'
 
 const { t } = useI18n()
 const appStore = useAppStore()

@@ -138,8 +138,9 @@ func (h *SettingHandler) GetPublicSettings(c *gin.Context) {
 		ModelPlazaRequireAuth:   settings.ModelPlazaRequireAuth,
 		PluginManagementEnabled: settings.PluginManagementEnabled,
 
-		AffiliateEnabled: settings.AffiliateEnabled,
-		UserTierEnabled:  settings.UserTierEnabled,
+		AffiliateEnabled:   settings.AffiliateEnabled,
+		UserTierEnabled:    settings.UserTierEnabled,
+		UserCheckinEnabled: settings.UserCheckinEnabled,
 
 		RiskControlEnabled: settings.RiskControlEnabled,
 

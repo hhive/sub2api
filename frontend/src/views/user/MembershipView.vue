@@ -1,6 +1,7 @@
 <template>
   <AppLayout>
     <div class="space-y-6">
+      <CheckinPending v-if="typeof appStore.cachedPublicSettings?.user_checkin_enabled === 'boolean'" standalone />
       <div v-if="loading" class="flex justify-center py-12">
         <div
           class="h-8 w-8 animate-spin rounded-full border-2 border-primary-500 border-t-transparent"
@@ -176,6 +177,7 @@ import { useAppStore } from '@/stores/app'
 import { extractApiErrorCode, extractI18nErrorMessage } from '@/utils/apiError'
 import { formatCurrency, formatDateTime } from '@/utils/format'
 import AppLayout from '@/components/layout/AppLayout.vue'
+import CheckinPending from '@/components/checkin/CheckinPending.vue'
 
 const { t } = useI18n()
 const appStore = useAppStore()

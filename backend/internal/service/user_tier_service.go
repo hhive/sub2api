@@ -541,7 +541,10 @@ func (s *UserTierService) UnassignUserTierByEmail(ctx context.Context, email str
 
 // GetUserTierView 汇总当前档、下一档、各档领取状态与累计消费（用户端页面唯一取数入口）
 func (s *UserTierService) GetUserTierView(ctx context.Context, userID int64) (*UserTierView, error) {
-	enabled := s.IsFeatureEnabled(ctx)
+	return s.userTierView(ctx, userID, s.IsFeatureEnabled(ctx))
+}
+
+func (s *UserTierService) userTierView(ctx context.Context, userID int64, enabled bool) (*UserTierView, error) {
 	view := &UserTierView{Enabled: enabled, Tiers: []UserTierClaimState{}}
 	if s == nil || s.repo == nil || userID <= 0 {
 		return view, nil

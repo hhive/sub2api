@@ -933,6 +933,7 @@ var ProviderSet = wire.NewSet(
 	NewBillingService,
 	ProvideBillingCacheService,
 	NewUserTierService,
+	NewCheckinService,
 	NewAnnouncementService,
 	NewAdminService,
 	NewGatewayService,

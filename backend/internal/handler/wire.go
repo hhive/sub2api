@@ -34,6 +34,7 @@ func ProvideAdminHandlers(
 	usageHandler *admin.UsageHandler,
 	userAttributeHandler *admin.UserAttributeHandler,
 	userTierHandler *admin.UserTierHandler,
+	adminCheckin *admin.CheckinHandler,
 	errorPassthroughHandler *admin.ErrorPassthroughHandler,
 	tlsFingerprintProfileHandler *admin.TLSFingerprintProfileHandler,
 	pluginHandler *admin.PluginHandler,
@@ -81,6 +82,7 @@ func ProvideAdminHandlers(
 		Usage:                  usageHandler,
 		UserAttribute:          userAttributeHandler,
 		UserTier:               userTierHandler,
+		Checkin:                adminCheckin,
 		ErrorPassthrough:       errorPassthroughHandler,
 		TLSFingerprintProfile:  tlsFingerprintProfileHandler,
 		Plugin:                 pluginHandler,
@@ -218,6 +220,7 @@ func ProvideHandlers(
 	batchImageHandler *BatchImageHandler,
 	menuLaunchHandler *MenuLaunchHandler,
 	myTierHandler *MyTierHandler,
+	checkin *CheckinHandler,
 	_ *service.IdempotencyCoordinator,
 	_ *service.IdempotencyCleanupService,
 	_ *service.OpenAIQuotaAutoResetService,
@@ -251,6 +254,7 @@ func ProvideHandlers(
 		BatchImage:       batchImageHandler,
 		MenuLaunch:       menuLaunchHandler,
 		MyTier:           myTierHandler,
+		Checkin:          checkin,
 	}
 }
 
@@ -311,6 +315,8 @@ var ProviderSet = wire.NewSet(
 	admin.NewUsageHandler,
 	admin.NewUserAttributeHandler,
 	admin.NewUserTierHandler,
+	admin.NewCheckinHandler,
+	NewCheckinHandler,
 	NewMyTierHandler,
 	admin.NewErrorPassthroughHandler,
 	admin.NewTLSFingerprintProfileHandler,

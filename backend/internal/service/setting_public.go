@@ -380,6 +380,7 @@ func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings
 		SettingKeyPluginManagementEnabled,
 		SettingKeyAffiliateEnabled,
 		SettingKeyUserTierEnabled,
+		SettingKeyUserCheckinEnabled,
 		SettingKeyRiskControlEnabled,
 		SettingKeyAllowUserViewErrorRequests,
 	}
@@ -539,7 +540,8 @@ func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings
 
 		AffiliateEnabled: settings[SettingKeyAffiliateEnabled] == "true",
 		// opt-out：未配置/空值视为开启，避免升级后入口突然消失
-		UserTierEnabled: !isFalseSettingValue(settings[SettingKeyUserTierEnabled]),
+		UserTierEnabled:    !isFalseSettingValue(settings[SettingKeyUserTierEnabled]),
+		UserCheckinEnabled: settings[SettingKeyUserCheckinEnabled] == "true",
 
 		RiskControlEnabled: settings[SettingKeyRiskControlEnabled] == "true",
 
@@ -728,6 +730,7 @@ func (s *SettingService) IsUserErrorViewAllowed(ctx context.Context) bool {
 // drift automatically (see setting_service_injection_test.go).
 type PublicSettingsInjectionPayload struct {
 	UserTierEnabled                     bool                     `json:"user_tier_enabled"`
+	UserCheckinEnabled                  bool                     `json:"user_checkin_enabled"`
 	RegistrationEnabled                 bool                     `json:"registration_enabled"`
 	EmailVerifyEnabled                  bool                     `json:"email_verify_enabled"`
 	ForceEmailOnThirdPartySignup        bool                     `json:"force_email_on_third_party_signup"`
@@ -847,6 +850,7 @@ func (s *SettingService) GetPublicSettingsForInjection(ctx context.Context) (any
 
 	return &PublicSettingsInjectionPayload{
 		UserTierEnabled:                     settings.UserTierEnabled,
+		UserCheckinEnabled:                  settings.UserCheckinEnabled,
 		RegistrationEnabled:                 settings.RegistrationEnabled,
 		EmailVerifyEnabled:                  settings.EmailVerifyEnabled,
 		ForceEmailOnThirdPartySignup:        settings.ForceEmailOnThirdPartySignup,

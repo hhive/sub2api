@@ -23,6 +23,7 @@
 
       <!-- Right: Announcements + Docs + Language + Subscriptions + Balance + User Dropdown -->
       <div class="flex min-w-0 items-center gap-1 sm:gap-3">
+        <CheckinEntry v-if="user" />
         <!-- Announcement Bell -->
         <AnnouncementBell v-if="user" />
 
@@ -271,6 +272,7 @@ import { useAdminSettingsStore } from '@/stores/adminSettings'
 import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
 import SubscriptionProgressMini from '@/components/common/SubscriptionProgressMini.vue'
 import AnnouncementBell from '@/components/common/AnnouncementBell.vue'
+import CheckinEntry from '@/components/checkin/CheckinEntry.vue'
 import UserBalanceLedgerModal from '@/components/admin/user/UserBalanceLedgerModal.vue'
 import Icon from '@/components/icons/Icon.vue'
 import { sanitizeUrl } from '@/utils/url'

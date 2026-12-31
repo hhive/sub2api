@@ -1,7 +1,8 @@
-import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import MembershipView from '../MembershipView.vue'
+import CheckinEntry from '@/components/checkin/CheckinEntry.vue'
 import router from '@/router'
 import { formatCurrency } from '@/utils/format'
 import type { MyTierResponse, UserTierClaimResponse, UserTierState } from '@/types'
@@ -13,12 +14,23 @@ const { claimTier, getMyTier, showError, showSuccess } = vi.hoisted(() => ({
   showSuccess: vi.fn(),
 }))
 
+enableAutoUnmount(afterEach)
+afterEach(() => localStorage.removeItem('auth_user'))
+const checkinAPI = vi.hoisted(() => ({ status: vi.fn(), claim: vi.fn() }))
+const refreshUser = vi.hoisted(() => vi.fn())
+const settings = vi.hoisted(() => ({ user_checkin_enabled: false as boolean | undefined }))
+vi.mock('@/api/checkin', () => ({ checkinAPI }))
+vi.mock('@/stores', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/stores')>(),
+  useAuthStore: () => ({ user: { id: 1 }, refreshUser }),
+}))
+
 vi.mock('@/api/user', () => ({
   default: { getMyTier, claimTier },
 }))
 
 vi.mock('@/stores/app', () => ({
-  useAppStore: () => ({ showError, showSuccess }),
+  useAppStore: () => ({ showError, showSuccess, cachedPublicSettings: settings }),
 }))
 
 // 只保留参与断言的文案模板，便于对渲染结果做可读断言（缺失的键回落到键名）。
@@ -60,7 +72,7 @@ vi.mock('vue-i18n', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-i18n')>()
   return {
     ...actual,
-    useI18n: () => ({ t: translate }),
+    useI18n: () => ({ t: translate, te: () => true, locale: { value: 'zh' } }),
   }
 })
 
@@ -137,10 +149,84 @@ describe('membership route', () => {
 })
 
 describe('MembershipView', () => {
+  const pending = { id: 7, amount_cents: 25, expires_at: '2099-01-01T01:00:00Z' }
+  const empty = { checkin_date: '2026-12-31', pending: [], monthly_cents: 0 }
   beforeEach(() => {
     vi.clearAllMocks()
+    settings.user_checkin_enabled = false
+    localStorage.setItem('auth_user', JSON.stringify({ id: 1 }))
+    checkinAPI.status.mockResolvedValue(empty)
     getMyTier.mockResolvedValue(tierResponse())
     claimTier.mockResolvedValue(claimResponse())
+  })
+
+  it('avoids check-in calls against older versions without the public flag', async () => {
+    settings.user_checkin_enabled = undefined
+    const wrapper = mountView()
+    await flushPromises()
+    expect(wrapper.text()).toContain('青铜')
+    expect(checkinAPI.status).not.toHaveBeenCalled()
+  })
+
+  it('keeps pending rewards on a rejected claim without redemption credit', async () => {
+    checkinAPI.status.mockResolvedValue({ ...empty, pending: [pending] })
+    checkinAPI.claim.mockRejectedValueOnce({ reason: 'CHECKIN_REDEEM_REQUIRED' })
+    const wrapper = mountView()
+    await flushPromises()
+    await wrapper.get('[data-testid="checkin-claim"]').trigger('click')
+    await flushPromises()
+    expect(showError).toHaveBeenCalledWith('checkin.CHECKIN_REDEEM_REQUIRED')
+    expect(wrapper.text()).toContain('$0.25')
+    expect(checkinAPI.claim).toHaveBeenCalledOnce()
+  })
+
+  it.each([true, false])('allows pending claims with check-in off and tier enabled %s', async (enabled) => {
+    getMyTier.mockResolvedValue(tierResponse({ enabled, current_tier: null }))
+    checkinAPI.status.mockResolvedValueOnce({ ...empty, pending: [pending] })
+    checkinAPI.claim.mockResolvedValueOnce({ count: 1, amount_cents: 25, pending: [] })
+    const wrapper = mountView()
+    await flushPromises()
+    expect(wrapper.text()).toContain('$0.25')
+    expect(wrapper.find('[data-testid="checkin-sign"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="checkin-claim"]').trigger('click')
+    await flushPromises()
+    expect(refreshUser).toHaveBeenCalledOnce()
+    expect(wrapper.find('[data-testid="checkin-claim"]').exists()).toBe(false)
+    expect(claimTier).not.toHaveBeenCalled()
+  })
+
+  it('shares pending rewards and submission state with the header', async () => {
+    settings.user_checkin_enabled = true
+    checkinAPI.status.mockResolvedValue({ ...empty, pending: [pending] })
+    checkinAPI.claim.mockResolvedValueOnce({ count: 1, amount_cents: 25, pending: [] })
+    const wrapper = mountView()
+    const header = mount(CheckinEntry, { global: { stubs: {
+      BaseDialog: { props: ['show'], template: '<div v-if="show"><slot /></div>' },
+    } } })
+    await flushPromises()
+    await header.get('button').trigger('click')
+    await flushPromises()
+    checkinAPI.status.mockResolvedValue(empty)
+    const selector = '[data-testid="checkin-claim"]'
+    await Promise.all([wrapper.get(selector).trigger('click'), header.get(selector).trigger('click')])
+    await flushPromises()
+    expect(checkinAPI.claim).toHaveBeenCalledOnce()
+    expect(header.find(selector).exists()).toBe(false)
+    expect(wrapper.find(selector).exists()).toBe(false)
+  })
+
+  it('hides expired rewards and keeps tiers available on check-in errors', async () => {
+    checkinAPI.status.mockResolvedValueOnce({ ...empty, pending: [{ ...pending, expires_at: '2000-01-01T00:00:00Z' }] })
+    const wrapper = mountView()
+    await flushPromises()
+    expect(wrapper.find('[data-testid="checkin-claim"]').exists()).toBe(false)
+    wrapper.unmount()
+    checkinAPI.status.mockRejectedValueOnce(new Error('offline'))
+    const failed = mountView()
+    await flushPromises()
+    expect(failed.text()).toContain('青铜')
+    expect(failed.find('[data-testid="checkin-claim"]').exists()).toBe(false)
+    expect(checkinAPI.status).toHaveBeenCalledTimes(2)
   })
 
   it('renders claimable, claimed and not-achieved tiers with their own action state', async () => {

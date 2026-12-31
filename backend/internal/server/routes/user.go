@@ -64,6 +64,9 @@ func RegisterUserRoutes(
 			// 等级权益：只读视图 + 手动领取（消费档）。首充档保持既有自动发放，不支持手动领取。
 			user.GET("/tier", h.MyTier.GetMyTier)
 			user.POST("/tier/claim", h.MyTier.ClaimTier)
+			user.GET("/checkin", h.Checkin.Status)
+			user.POST("/checkin", h.Checkin.SignIn)
+			user.POST("/checkin/claim", h.Checkin.Claim)
 
 			// 通知邮箱管理
 			notifyEmail := user.Group("/notify-email")

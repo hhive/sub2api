@@ -8,6 +8,9 @@ import en from '@/i18n/locales/en'
 import zh from '@/i18n/locales/zh'
 import type { AdminTier, AdminTierAssignment } from '@/types'
 
+const checkinAPI = vi.hoisted(() => ({ getSwitch: vi.fn(), saveSwitch: vi.fn() }))
+vi.mock('@/api/checkin', () => ({ checkinAPI }))
+
 const {
   createTier,
   deleteTier,
@@ -178,6 +181,9 @@ function rowActionButton(wrapper: ReturnType<typeof mountView>, name: string, ic
 describe('TierConfigView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    checkinAPI.getSwitch.mockResolvedValue({ enabled: false })
+    checkinAPI.saveSwitch.mockResolvedValue({ enabled: true })
+    fetchPublicSettings.mockResolvedValue({ user_checkin_enabled: true })
     getGroups.mockResolvedValue([{ id: 7, name: 'SVIP', platform: 'openai', rate_multiplier: 0.5 }])
     listTiers.mockResolvedValue([
       tier({ id: 1, code: 'tier_500', name: '青铜', sort_order: 0 }),
@@ -190,6 +196,50 @@ describe('TierConfigView', () => {
     deleteTier.mockResolvedValue({ message: 'ok' })
     getFeatureSwitch.mockResolvedValue({ enabled: true })
     updateFeatureSwitch.mockResolvedValue({ enabled: false })
+  })
+
+  it('saves the check-in switch independently and refreshes public settings', async () => {
+    const wrapper = mountView()
+    await flushPromises()
+    const toggle = wrapper.get('[data-testid="checkin-switch"]')
+    expect(toggle.attributes('aria-checked')).toBe('false')
+    await toggle.trigger('click')
+    await flushPromises()
+    expect(checkinAPI.saveSwitch).toHaveBeenCalledWith(true)
+    expect(updateFeatureSwitch).not.toHaveBeenCalled()
+    expect(fetchPublicSettings).toHaveBeenCalledWith(true)
+    expect(toggle.attributes('aria-checked')).toBe('true')
+    checkinAPI.saveSwitch.mockRejectedValueOnce(new Error('failed'))
+    await toggle.trigger('click')
+    await flushPromises()
+    expect(toggle.attributes('aria-checked')).toBe('true')
+    expect(showError).toHaveBeenCalled()
+  })
+
+  it.each([true, false])('rechecks stale public settings after closing check-in, still stale %s', async (stale) => {
+    checkinAPI.getSwitch.mockResolvedValueOnce({ enabled: true })
+    checkinAPI.saveSwitch.mockResolvedValueOnce({ enabled: false })
+    fetchPublicSettings.mockResolvedValueOnce({ user_checkin_enabled: true })
+      .mockResolvedValueOnce({ user_checkin_enabled: stale })
+    const wrapper = mountView()
+    await flushPromises()
+    await wrapper.get('[data-testid="checkin-switch"]').trigger('click')
+    await flushPromises()
+    expect(fetchPublicSettings).toHaveBeenCalledTimes(2)
+    expect(showSuccess).toHaveBeenCalledTimes(stale ? 0 : 1)
+    expect(showError).toHaveBeenCalledTimes(stale ? 1 : 0)
+  })
+
+  it('keeps the check-in switch disabled until a failed read is retried', async () => {
+    checkinAPI.getSwitch.mockRejectedValueOnce(new Error('failed'))
+    const wrapper = mountView()
+    await flushPromises()
+    const toggle = wrapper.get('[data-testid="checkin-switch"]')
+    expect(toggle.attributes('disabled')).toBeDefined()
+    await wrapper.get('[data-testid="checkin-switch-retry"]').trigger('click')
+    await flushPromises()
+    expect(toggle.attributes('disabled')).toBeUndefined()
+    expect(checkinAPI.getSwitch).toHaveBeenCalledTimes(2)
   })
 
   it('renders the tier list with its benefit summary', async () => {

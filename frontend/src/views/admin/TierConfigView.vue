@@ -36,6 +36,8 @@
         </div>
       </div>
 
+      <CheckinSwitch />
+
       <!-- 只读查询：管理端用户详情没有合适的挂载位置，收敛在配置页顶部 -->
       <div class="card p-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
@@ -387,6 +389,14 @@
               <td class="px-3 py-3">
                 <div class="flex items-center gap-2">
                   <button
+                    type="button"
+                    class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 hover:bg-primary-50 hover:text-primary-600 dark:hover:bg-primary-900/20"
+                    @click="checkinTier = item"
+                  >
+                    <Icon name="calendar" size="sm" />
+                    <span class="whitespace-nowrap text-xs">{{ t('checkin.entry') }}</span>
+                  </button>
+                  <button
                     @click="openTierEdit(item)"
                     class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-900/20 dark:hover:text-blue-400"
                   >
@@ -413,6 +423,15 @@
         </p>
       </div>
     </div>
+
+    <CheckinConfigDialog
+      v-if="checkinTier"
+      :key="checkinTier.id"
+      :tier-id="checkinTier.id"
+      :tier-name="checkinTier.name"
+      @saved="appStore.showSuccess(t('admin.tierConfig.updateSuccess'))"
+      @close="checkinTier = null"
+    />
 
     <!-- Tier Edit Dialog -->
     <BaseDialog
@@ -608,9 +627,12 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import Icon from '@/components/icons/Icon.vue'
 import Select from '@/components/common/Select.vue'
 import Toggle from '@/components/common/Toggle.vue'
+import CheckinConfigDialog from '@/components/checkin/CheckinConfigDialog.vue'
+import CheckinSwitch from '@/components/checkin/CheckinSwitch.vue'
 
 const { t } = useI18n()
 const appStore = useAppStore()
+const checkinTier = ref<AdminTier | null>(null)
 
 // ==================== Feature master switch ====================
 

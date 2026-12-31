@@ -750,12 +750,16 @@ func registerUserTierRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 		tiers.POST("", h.Admin.UserTier.CreateTier)
 		tiers.GET("/switch", h.Admin.UserTier.GetFeatureSwitch)
 		tiers.PUT("/switch", h.Admin.UserTier.UpdateFeatureSwitch)
+		tiers.GET("/checkin-switch", h.Admin.Checkin.GetSwitch)
+		tiers.PUT("/checkin-switch", h.Admin.Checkin.SaveSwitch)
 		tiers.PUT("/reorder", h.Admin.UserTier.ReorderTiers)
 		// 手工指派（按邮箱）：静态段与 /:id 同级，gin 优先匹配静态段
 		tiers.GET("/assignments", h.Admin.UserTier.GetUserTierAssignment)
 		tiers.PUT("/assignments", h.Admin.UserTier.AssignUserTier)
 		tiers.DELETE("/assignments", h.Admin.UserTier.UnassignUserTier)
 		tiers.PUT("/:id", h.Admin.UserTier.UpdateTier)
+		tiers.GET("/:id/checkin", h.Admin.Checkin.Get)
+		tiers.PUT("/:id/checkin", h.Admin.Checkin.Save)
 		tiers.DELETE("/:id", h.Admin.UserTier.DeleteTier)
 	}
 }

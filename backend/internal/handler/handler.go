@@ -44,6 +44,7 @@ type AdminHandlers struct {
 	Compliance             *admin.ComplianceHandler
 	AuditLog               *admin.AuditLogHandler
 	UserTier               *admin.UserTierHandler
+	Checkin                *admin.CheckinHandler
 }
 
 // Handlers contains all HTTP handlers
@@ -76,6 +77,7 @@ type Handlers struct {
 	BatchImage       *BatchImageHandler
 	MenuLaunch       *MenuLaunchHandler
 	MyTier           *MyTierHandler
+	Checkin          *CheckinHandler
 }
 
 // BuildInfo contains build-time information

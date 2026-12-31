@@ -29,6 +29,7 @@
           <span class="min-w-0 truncate text-base font-semibold">{{ siteName }}</span>
         </div>
         <div class="flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2">
+          <CheckinEntry v-if="isAuthenticated" />
           <LocaleSwitcher />
           <a
             v-if="docUrl"
@@ -101,6 +102,7 @@
         </div>
 
         <div class="home-header-actions">
+          <CheckinEntry v-if="isAuthenticated" class="home-icon-btn" icon-only />
           <LocaleSwitcher class="home-locale" />
 
           <div ref="moreRef" class="home-more">
@@ -191,6 +193,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore, useAppStore } from '@/stores'
 import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
+import CheckinEntry from '@/components/checkin/CheckinEntry.vue'
 import HomeOrbitHero from '@/components/home/HomeOrbitHero.vue'
 import type { HeroSlide } from '@/components/home/types'
 import Icon from '@/components/icons/Icon.vue'
